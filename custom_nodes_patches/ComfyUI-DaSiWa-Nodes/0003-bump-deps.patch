@@ -1,0 +1,18 @@
+diff --git a/requirements.txt b/requirements.txt
+index 186c093..de9b6a7 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -4,9 +4,9 @@ Pillow
+ numpy
+ transformers>=4.45.0
+ accelerate
+-psutil>=5.9
+-av>=18.0
++psutil>=7.2.2
++av>=19.1.0
+ safetensors
+ nvidia-ml-py
+ amd-adlx; platform_system == "Windows" and python_version >= "3.10" and python_version < "3.15"
+-llama-cpp-python>=0.3.26
++llama-cpp-python>=0.3.38
+\ No newline at end of file

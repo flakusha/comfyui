@@ -1,0 +1,8 @@
+diff --git a/requirements.txt b/requirements.txt
+index d0b94bf..bd9b392 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,2 +1,2 @@
+ # Runtime dependency added by this pack. ComfyUI provides torch and core runtime modules.
+-numpy>=1.24
++numpy>=2.5.5

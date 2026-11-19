@@ -1,0 +1,7 @@
+diff --git a/requirements.txt b/requirements.txt
+index 38016fe..6e1eed6 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1 +1 @@
+-opencv-python>=4.8
++opencv-python>=5.1.0.95

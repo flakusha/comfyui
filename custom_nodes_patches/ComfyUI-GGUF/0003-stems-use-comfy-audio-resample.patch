@@ -1,0 +1,21 @@
+--- a/nodes/stems.py
++++ b/nodes/stems.py
+@@ -13,7 +13,7 @@
+ import logging
+ from pathlib import Path
+ 
+ import torch
+-import torchaudio
+ 
++import comfy.audio
+ import comfy.model_management
+@@ -122,3 +122,3 @@
+     if source_sr != MELBAND_SR:
+-        wave = torchaudio.functional.resample(wave, source_sr, MELBAND_SR)
++        wave = comfy.audio.resample(wave, source_sr, MELBAND_SR)
+     if channels == 1:
+@@ -149,3 +149,3 @@
+         if source_sr != MELBAND_SR:
+-            stem = torchaudio.functional.resample(stem, MELBAND_SR, source_sr)
++            stem = comfy.audio.resample(stem, MELBAND_SR, source_sr)
+         if channels == 1:

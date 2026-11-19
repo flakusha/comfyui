@@ -1,0 +1,18 @@
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,5 +1,5 @@
+ # main
+-gguf>=0.13.0
++gguf>=0.19.0
+ # optional - tokenizer
+ sentencepiece
+ protobuf
+@@ -8,7 +8,7 @@
+ # optional - Qwen3-TTS nodes
+ # optional - OmniVoice TTS nodes (requires Transformers 5.3+ for HiggsAudioV2)
+ omnivoice==0.2.1
+-transformers>=5.3.0
++transformers>=5.27.1
+ soxr
+ # optional - Normal Map (BAE) preprocessor node (EfficientNet-B5 encoder); also UniRig (PTv3 DropPath)
+ timm
