@@ -1683,9 +1683,9 @@ requires-dist = [
     { name = "comfy-angle" },
     { name = "comfy-kitchen", specifier = ">=0.2.42" },
     { name = "comfyui-embedded-docs", specifier = ">=0.5.17" },
-    { name = "comfyui-frontend-package", specifier = ">=1.59.10" },
+    { name = "comfyui-frontend-package", specifier = ">=1.59.15" },
     { name = "comfyui-manager", marker = "extra == 'manager'", specifier = ">=4.2.2" },
-    { name = "comfyui-workflow-templates", specifier = ">=0.11.118" },
+    { name = "comfyui-workflow-templates", specifier = ">=0.11.121" },
     { name = "cryptography", marker = "extra == 'dev'" },
     { name = "einops" },
     { name = "filelock" },
@@ -1892,11 +1892,11 @@ wheels = [
 
 [[package]]
 name = "comfyui-frontend-package"
-version = "1.59.11"
+version = "1.59.15"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/bd/62/fc77d6c4d5a6b14d25a67404af253f98e6de9b94332dfa382fb6f7d8139c/comfyui_frontend_package-1.59.11.tar.gz", hash = "sha256:491f65bdcc7c04211e6e25998fd002a6c5c39d49e7d44d396a0ae236af41cf2b", size = 29176951, upload-time = "2026-11-21T00:03:03.079Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e2/e4/c400efb890bbba7c38d4ddd3599b55905f173dfbef3324fef70093a75c87/comfyui_frontend_package-1.59.15.tar.gz", hash = "sha256:ceace6d2711db587c4a3fcae4794bdb4e6b1f02cbba54f88e57353de2eb1fcff", size = 29418895, upload-time = "2026-11-25T05:22:32.342Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/67/69fb71de978dd63d067b20ec9beecddee83430ac02a120614c42179dfa29/comfyui_frontend_package-1.59.11-py3-none-any.whl", hash = "sha256:6174105a66d390e10d59d7d5b5c969c8a06157039b9fdc1791c39f55e6a2649e", size = 30237438, upload-time = "2026-11-21T00:02:53.225Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/f6/f6950ee29b49543cc0071fad7dfd2e66b8b3f27e5647033a70bb040dd8d3/comfyui_frontend_package-1.59.15-py3-none-any.whl", hash = "sha256:99dbed2d3e3d84240983bbfcb9cc023b10afe51b22b08d6a6b833a8c39621ac8", size = 30475646, upload-time = "2026-11-25T05:22:28.418Z" },
 ]
 
 [[package]]
@@ -2047,7 +2047,7 @@ requires-dist = [
 
 [[package]]
 name = "comfyui-workflow-templates"
-version = "0.11.118"
+version = "0.11.121"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "comfyui-workflow-templates-core" },
@@ -2060,27 +2060,27 @@ dependencies = [
     { name = "comfyui-workflow-templates-media-other" },
     { name = "comfyui-workflow-templates-media-video" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/1b/623b7fff92baabe7ad499a0b6406e5e8f53c1d2c77fd8d938bb2ab5f93e2/comfyui_workflow_templates-0.11.118.tar.gz", hash = "sha256:b95406bea256ac862da2398734b1e424ad5ea12f8c3390c65c899e0767606eeb", size = 19371, upload-time = "2026-11-23T21:07:30.944Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bd/c1/42eaed4fd11587db74427ec88e3933fbf5b13c597511ec9a4f31c9dc90cf/comfyui_workflow_templates-0.11.121.tar.gz", hash = "sha256:545036124d6ad3938c5706609430ab0709f4b210edbdbd029340462ed577c54c", size = 19342, upload-time = "2026-11-27T21:09:38.382Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/ef/e8d5b8c82667bba0a687f210043f1567e05ee4f97300402f4b10557764b7/comfyui_workflow_templates-0.11.118-py3-none-any.whl", hash = "sha256:17ac7f404fd60b4c58f74a2f5ca737c1fb011c79d49dfcc94203850330a5a948", size = 11056, upload-time = "2026-11-23T21:07:29.871Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/68/ce16b9512d6116c6debd30f50e75fb9b1623ca6566cbe62bb2579d728c1f/comfyui_workflow_templates-0.11.121-py3-none-any.whl", hash = "sha256:ea9ce332df53fc1915ea42aa0abc95ed7dfb72838ed728dd0ac33084da95da95", size = 11054, upload-time = "2026-11-27T21:09:37.463Z" },
 ]
 
 [[package]]
 name = "comfyui-workflow-templates-core"
-version = "0.3.408"
+version = "0.3.411"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/dc/7b/981fdf9a1891703801a70240fb5e6e5bfcd44b5fcd0b5e1aa6177786072e/comfyui_workflow_templates_core-0.3.408.tar.gz", hash = "sha256:aae7fe08b254cefffee99992a85471c4e7fdc9298837584c8e53461d4ff6f763", size = 105777, upload-time = "2026-11-23T21:07:16.175Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/95/7ebae0820d21401ae48a3f0f519c3a702d6a37f7a9fb6ade03d5f3b714c3/comfyui_workflow_templates_core-0.3.411.tar.gz", hash = "sha256:5ee0640da1ad20ffe534cb2a8c28f8a2e5002e781407e756af597ee6368f8ff6", size = 106643, upload-time = "2026-11-27T21:09:23.268Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9e/11/1321f9c39a395b368c7228e1ca4fa8a68ce4e853fca6a57472031fea34cd/comfyui_workflow_templates_core-0.3.408-py3-none-any.whl", hash = "sha256:0ca2becd7daf0a348d2d12bfd640ccb5f7b74e001a8aff64a3661fe89d17a04d", size = 92611, upload-time = "2026-11-23T21:07:14.93Z" },
+    { url = "https://files.pythonhosted.org/packages/03/a6/42fb4b4e13522f1e699b13ac3ab1128bdc4f4facc4975fc3512c3e2eebe3/comfyui_workflow_templates_core-0.3.411-py3-none-any.whl", hash = "sha256:518d7a9b0cbb0eb46eb580d252faa1f0e5e2cd35ffcdaba799a61a636932abac", size = 93593, upload-time = "2026-11-27T21:09:22.144Z" },
 ]
 
 [[package]]
 name = "comfyui-workflow-templates-json"
-version = "0.1.143"
+version = "0.1.146"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/74/7f/33001e3ade57e61c4785fb5c0d354449c70fe1604e8728db37ff0ec78ed5/comfyui_workflow_templates_json-0.1.143.tar.gz", hash = "sha256:44142d5003b3297aeff8e8d498fb20b8f031575f40b18e88b488e352b6240827", size = 4266751, upload-time = "2026-11-23T21:07:23.799Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/8a/8f67326915d40bc7217135ee4c4f01f2e7c46ae2f16461c77d712436520d/comfyui_workflow_templates_json-0.1.146.tar.gz", hash = "sha256:f9038581a8ae28acf3774ec1f2feebf3fe1ce5251553fdb8499150a31c558d33", size = 4334202, upload-time = "2026-11-27T21:09:30.785Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/c0/299c74ff4b56c433f5b15bade8898d5659962d88d551a4e02ba6d0f4dd8a/comfyui_workflow_templates_json-0.1.143-py3-none-any.whl", hash = "sha256:7bfd4c92afeec94b1ad1a1e46992bc382d11273bc70391ce8d209b25ce864409", size = 4894540, upload-time = "2026-11-23T21:07:22.266Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/6b/48981dd2d85975aabc9e9582c2751c2db6d30f6342681b9d884d21f8866b/comfyui_workflow_templates_json-0.1.146-py3-none-any.whl", hash = "sha256:ef8da28a763c7b63cb8ba5fefb2b8da3e3243e284c665e2c0d37e37ca3634a81", size = 4968335, upload-time = "2026-11-27T21:09:29.367Z" },
 ]
 
 [[package]]
@@ -2112,11 +2112,11 @@ wheels = [
 
 [[package]]
 name = "comfyui-workflow-templates-media-assets-03"
-version = "0.1.2"
+version = "0.1.4"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0a/a7/46921b87c9ca5d097188fc65d5bfe877fd916c349fcc4ec3cd5a49636187/comfyui_workflow_templates_media_assets_03-0.1.2.tar.gz", hash = "sha256:336c99f22d5bd8a5937b14bd5270abfa430f4ffbf8186b30b0fbb1ac8d11c8b8", size = 1975223, upload-time = "2026-11-23T15:55:34.19Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d7/48/ab342f6583b610ede5e7f588123234c277e94b789f58682c8ab63e4bfbed/comfyui_workflow_templates_media_assets_03-0.1.4.tar.gz", hash = "sha256:b686ac6a5657586f72cfe2721d663b1531ebcc42ebc4e410ed3b8d1d17302a02", size = 11144340, upload-time = "2026-11-27T20:56:15.397Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/fd/6d93b5252c80c227e3b4a3f9982605532bd962ed25a942c9436e6163ff19/comfyui_workflow_templates_media_assets_03-0.1.2-py3-none-any.whl", hash = "sha256:a4e02a37e0e4c75a11c38e4d879570a6986dadf7a2231bfd8431878461eb6d50", size = 1977048, upload-time = "2026-11-23T15:55:33.141Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/15/c0d6dd9cbcc5d120bfafff06d81d010b30e4936116e7067120986a56c6df/comfyui_workflow_templates_media_assets_03-0.1.4-py3-none-any.whl", hash = "sha256:d319ed7fc1f3a396b29fdad264a8b8b97a144ee29ed3492782529dd5b5fdc654", size = 11146996, upload-time = "2026-11-27T20:56:13.177Z" },
 ]
 
 [[package]]
