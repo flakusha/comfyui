@@ -105,7 +105,7 @@ patches_base = "c01ba8fb8f41b4f2094dbd0b185cdc238fb6134c"
 url = "https://github.com/darksidewalker/ComfyUI-DaSiWa-Nodes.git"
 ref = "main"
 patches = ["0001-continuity-analyze-cancel-on-client-disconnect.patch"]
-patches_base = "43ea8c83d9c0751d44cde5c264b7ed3c7286c1a6"
+patches_base = "2219935c1dfbac93f70336952cf25843eb169dbb"
 
 [nodes.ComfyUI-DeGrid]
 url = "https://github.com/lunaaispace-eng/ComfyUI-DeGrid.git"
@@ -194,7 +194,7 @@ patches = [
   "0002-llm-gguf-gpu-backend-wording.patch",
   "0003-llm-seeds-stay-fixed-for-caching.patch",
 ]
-patches_base = "77fb11d9fb217ee7be62a6cbce86e853a125cbae"
+patches_base = "6f0cca529e20a88a8f18b672d80f127d6732a072"
 
 [nodes.comfyui-minimaxh3-director]
 url = "https://github.com/flakusha/ComfyUI-MiniMaxH3-Director.git"
