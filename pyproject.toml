@@ -62,120 +62,122 @@ dependencies = [
   # ROCm wheels exist only for linux x86_64; gated so other platforms resolve from PyPI.
   # torchaudio is not a dependency at all (#16457): core has zero torchaudio imports,
   # and an installed CUDA torchaudio breaks transformers imports under ROCm.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   # torch's rocm10 wheel requires AMD's own triton build, published under the plain
   # `triton` name on its own index (AMD's amd-rocm index), not a separate triton package.
-  # 0.29.0a0 is AMD's only torchvision for rocm10.1.0 — pinned deliberately as a trial;
-  # stable fallback if it misbehaves is the rocm10.0.0 track (2.14.0+rocm10.0.0 / 0.29.0).
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  # 0.29.0 is AMD's stable torchvision for rocm10.2.0 (rocm10.1.0 shipped only the
+  # 0.29.0a0 alpha); the rocm10.0.0 track (2.14.0+rocm10.0.0 / 0.29.0) stays the
+  # fallback if it misbehaves.
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   # bitsandbytes floor borrowed from InvokeAI's rocm extra. 0.50.2 is the first line whose
   # wheel carries the ROCm backends this stack needs: the installed manylinux wheel ships
-  # libbitsandbytes_rocm714.so (plus rocm715.so, which rocm-10-era torch wheels hit — they
-  # report HIP 7.15), so the same floor survives a later switch to AMD's index. The package
-  # already resolves transitively at 0.50.2 via comfyui-qwenvl; the pin only stops a future
-  # resolution from dropping below the first ROCm-usable release.
+  # libbitsandbytes_rocm714.so and libbitsandbytes_rocm715.so, and none for the HIP 7.16 /
+  # 7.17 runtimes the rocm10.1 / rocm10.2 torch wheels report — bitsandbytes falls back to
+  # its rocm715 build either way. The package already resolves transitively at 0.50.2 via
+  # comfyui-qwenvl; the pin only stops a future resolution from dropping below the first
+  # ROCm-usable release.
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  # The split rocm runtime — pulled in by torch's own `rocm[libraries]==10.1.0` +
+  # The split rocm runtime — pulled in by torch's own `rocm[libraries]==10.2.0` +
   # `rocm-bootstrap` requirement — exists only on AMD's index, and uv applies index sources
   # to direct requirements only, so the family must be listed here by name (same reason
   # InvokeAI lists every rocm package in its extra). Without these lines resolution falls
-  # through to PyPI, whose only `rocm` is an unrelated 0.1.0 placeholder. 10.1.0 is the SDK
-  # build the 2.14.0+rocm10.1.0 pair ships against; `rocm` itself is sdist-only on AMD's
+  # through to PyPI, whose only `rocm` is an unrelated 0.1.0 placeholder. 10.2.0 is the SDK
+  # build the 2.14.0+rocm10.2.0 pair ships against; `rocm` itself is sdist-only on AMD's
   # index, so its dependencies are declared statically in [[tool.uv.dependency-metadata]].
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1100==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1100==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1100==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1100==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   # The gfx1100 torch leaf omits the gfx110x family wheel (upstream packaging bug
   # pytorch/pytorch#194498); without it the AOTriton fused-SDPA kernel images are missing
   # and every fused SDPA launch raises hipErrorInvalidImage — hence the direct pin.
-  "amd-torch-device-gfx110x==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1100==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx110x==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1100==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-gfx1101" = [
   # RX 7800 XT / 7700 XT (RDNA3, gfx1101 + gfx110x family). Same stack as gfx1100;
   # comments there apply.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1101==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1101==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx110x==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1101==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1101==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1101==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx110x==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1101==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-gfx1151" = [
   # Ryzen AI Max / Max+ (Strix Halo, gfx1151 + gfx115x family). Same stack; comments at gfx1100 apply.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1151==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1151==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx115x==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1151==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1151==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1151==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx115x==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1151==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-gfx1200" = [
   # RX 9060 / XT (RDNA4, gfx1200 + gfx12-0 family). Same stack; comments at gfx1100 apply.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1200==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1200==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx12-0==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1200==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1200==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1200==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx12-0==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1200==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-gfx1201" = [
   # RX 9070 / XT (RDNA4, gfx1201 + gfx12-0 family). Same stack; comments at gfx1100 apply.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1201==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1201==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx12-0==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1201==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1201==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1201==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx12-0==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1201==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-gfx942" = [
   # MI300 datacenter (gfx942, no family wheel). Same stack; comments at gfx1100 apply.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx942==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx942==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx942==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx942==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx942==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx942==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-gfx950" = [
   # MI325 datacenter (gfx950, no family wheel). Same stack; comments at gfx1100 apply.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx950==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx950==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx950==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx950==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx950==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx950==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 "rocm-arch-all" = [
   # Mixed-GPU boxes: the union of every curated single-arch stack above, for
@@ -183,43 +185,43 @@ dependencies = [
   # in one box). Same pins as the singles; duplicates resolve once, so the
   # sync carries every arch's device kernels. Gfx1036 and other legacy targets
   # are not curated — extend the singles and mirror the rows here if needed.
-  "torch==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "torchvision==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "triton==3.8.0+git669b31ac.rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torch==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "torchvision==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "triton==3.9.0+git0a6e13e6.rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
   "bitsandbytes>=0.50.2; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-core==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-libraries==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1100==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1101==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1151==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1200==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx1201==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx942==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "rocm-sdk-device-gfx950==10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1100==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1101==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx110x==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1151==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx115x==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1200==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx12-0==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx1201==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx942==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torch-device-gfx950==2.14.0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1100==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1101==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1151==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1200==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx1201==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx942==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
-  "amd-torchvision-device-gfx950==0.29.0a0+rocm10.1.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-core==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-libraries==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1100==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1101==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1151==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1200==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx1201==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx942==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "rocm-sdk-device-gfx950==10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1100==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1101==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx110x==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1151==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx115x==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1200==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx12-0==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx1201==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx942==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torch-device-gfx950==2.14.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1100==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1101==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1151==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1200==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx1201==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx942==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "amd-torchvision-device-gfx950==0.29.0+rocm10.2.0; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
 "cuda" = [
   # CUDA wheels for linux x86_64 and Windows; other platforms keep the PyPI
   # torch (default CUDA build). Deliberately newer than the rocm pair: AMD's index has no
-  # 2.14.1/0.29.1 rocm10 builds, so the rocm extra pins 2.14.0+rocm10.1.0/0.29.0a0 while cuda
+  # 2.14.1/0.29.1 rocm10 builds, so the rocm extra pins 2.14.0+rocm10.2.0/0.29.0 while cuda
   # stays on 2.14.1+cu130/0.29.1+cu130; the rocm/cuda conflicts entry keeps the forks apart.
   # torch 2.14.1 requires triton~=3.8.0, which PyPI serves for cp314.
   "torch==2.14.1+cu130; (sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'win32' and platform_machine == 'AMD64')",
@@ -515,9 +517,9 @@ explicit = true
 # metadata (InvokeAI's approach) supplies its target-independent requirements instead;
 # the kernel package is listed in the rocm extra directly.
 name = "rocm"
-version = "10.1.0"
+version = "10.2.0"
 requires-dist = [
-  "rocm-sdk-core==10.1.0",
-  "rocm-sdk-libraries==10.1.0; extra == 'libraries'",
+  "rocm-sdk-core==10.2.0",
+  "rocm-sdk-libraries==10.2.0; extra == 'libraries'",
 ]
 provides-extras = ["libraries"]
