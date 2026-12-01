@@ -18,7 +18,7 @@ rocm-arch-*/cuda/cpu/xpu are mutually exclusive, as are
 llama-vulkan/llama-cuda/llama-rocm/llama-cpu — passing more than one exits code 2)
 first run / after changing extras: uv lock --upgrade first, then this script
 pyproject.toml conflict -> merge hunks BY HAND, never a wholesale side; keep both
-  sides' [tool.uv] keys, then run uv lock --check.
+  sides' [tool.uv] keys, then re-run this script (it re-locks).
 rollback: mid-rebase -> git rebase --abort ; after -> git reset --hard refs/pre-rebase-backup
   (on local; the ref is kept until gates pass, then deleted)
   env: git checkout uv.lock && uv sync --inexact --extra rocm-arch-gfx1100 --extra manager --extra dev --python .venv/bin/python
@@ -517,6 +517,26 @@ def run_sync(extra_names: tuple[str, ...]) -> None:
         )
 
 
+def commit_lock_if_changed() -> bool:
+    """Commit a lock the sync rewrote; True when a commit was made.
+
+    The sync re-locks whenever a workspace member's version drifted (upstream
+    version bump, custom-node manifest move), so uv.lock is rewritten in the
+    tree. Left uncommitted, the next run's dirty-tree guard would skip the
+    rebase and the fork would stop seeing upstream commits.
+    """
+    if not git_output("status", "--porcelain", "--", "uv.lock").strip():
+        return False
+    if run_cmd(["git", "add", "uv.lock"]) != 0 or run_cmd(
+        ["git", "commit", "-m", "Update uv.lock after sync"]
+    ) != 0:
+        fail(
+            "git commit of the refreshed uv.lock failed; the lock stays in the tree "
+            "- commit uv.lock by hand, then rerun."
+        )
+    return True
+
+
 def warn_drift(
     extra_names: tuple[str, ...], skip: frozenset[str]
 ) -> tuple[int, dict[str, str], dict[str, str]]:
@@ -687,13 +707,19 @@ def main(argv: list[str] | None = None) -> int:
         if pre_count != 0:
             print(f"rebase: {pre_count} stack commit(s) intact on master ({new}).")
 
-        # hard gate: a pyproject-touching rebase must still resolve a valid lock
+        # hard gate: a pyproject-touching rebase must still resolve a valid lock.
+        # `uv lock --dry-run` resolves without writing and fails only when the
+        # merged pyproject cannot be resolved at all - the botched-[tool.uv]-merge
+        # case this gate exists for. `uv lock --check` instead fails whenever the
+        # lockfile is not identical to a fresh resolution, and the workspace
+        # members' own versions (comfyui, the custom_nodes clones) drift on every
+        # upstream bump - so --check rejected perfectly good rebases.
         if git_output_strict("diff", "--name-only", pre_tip, "local", "--", "pyproject.toml").strip():
-            print("=== uv lock --check (pyproject.toml changed in rebase) ===")
-            if run_cmd(["uv", "lock", "--check"], env=uv_env()) != 0:
+            print("=== uv lock --dry-run (pyproject.toml changed in rebase) ===")
+            if run_cmd(["uv", "lock", "--dry-run"], env=uv_env()) != 0:
                 print(
-                    "uv lock --check FAILED after a pyproject.toml-touching rebase; "
-                    "merge both sides' [tool.uv] keys in pyproject.toml, then re-run uv lock --check.",
+                    "uv lock --dry-run FAILED after a pyproject.toml-touching rebase; "
+                    "merge both sides' [tool.uv] keys in pyproject.toml, then re-run.",
                     file=sys.stderr,
                 )
                 sys.exit(1)
@@ -774,6 +800,10 @@ def main(argv: list[str] | None = None) -> int:
                 "git commit of the companion-floor update failed; the edit stays in the "
                 "tree — commit pyproject.toml and uv.lock by hand, then rerun."
             )
+
+    # the sync re-locked uv.lock (workspace member versions drifted); commit it
+    # so the next run's dirty-tree guard still rebases
+    commit_lock_if_changed()
 
     # 5. custom node checkouts (manifest-pinned refs), then the deps the
     # workspace/lock missed (install ends with its built-in post-install audit)

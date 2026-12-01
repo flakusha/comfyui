@@ -127,3 +127,35 @@ def test_lspci_timeout_is_ignored(monkeypatch):
         SimpleNamespace(run=timeout, TimeoutExpired=subprocess.TimeoutExpired),
     )
     assert lc._lspci_ids() == []
+
+
+def test_commit_lock_if_changed_commits_a_modified_lock(monkeypatch):
+    # the sync rewrites uv.lock when a workspace member's version drifted;
+    # leaving it uncommitted makes the next run skip the rebase
+    calls = []
+
+    monkeypatch.setattr(ul, "git_output", lambda *args: " M uv.lock")
+    monkeypatch.setattr(ul, "run_cmd", lambda cmd, **kwargs: calls.append(cmd) or 0)
+
+    assert ul.commit_lock_if_changed() is True
+    assert ["git", "add", "uv.lock"] in calls
+    assert ["git", "commit", "-m", "Update uv.lock after sync"] in calls
+
+
+def test_commit_lock_if_changed_leaves_a_clean_lock_alone(monkeypatch):
+    calls = []
+
+    monkeypatch.setattr(ul, "git_output", lambda *args: "")
+    monkeypatch.setattr(ul, "run_cmd", lambda cmd, **kwargs: calls.append(cmd) or 0)
+
+    assert ul.commit_lock_if_changed() is False
+    assert calls == []
+
+
+def test_commit_lock_if_changed_aborts_when_the_commit_fails(monkeypatch):
+    monkeypatch.setattr(ul, "git_output", lambda *args: " M uv.lock")
+    monkeypatch.setattr(ul, "run_cmd", lambda cmd, **kwargs: 1)
+
+    with pytest.raises(SystemExit) as exc:
+        ul.commit_lock_if_changed()
+    assert exc.value.code == 1
