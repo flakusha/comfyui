@@ -1808,7 +1808,7 @@ source = { virtual = "custom_nodes/ComfyUI-ClipProj" }
 
 [[package]]
 name = "comfyui-dasiwa-nodes"
-version = "0.5.64"
+version = "0.5.65"
 source = { virtual = "custom_nodes/ComfyUI-DaSiWa-Nodes" }
 dependencies = [
     { name = "accelerate" },
@@ -8530,7 +8530,7 @@ wheels = [
 
 [[package]]
 name = "was-node-suite-comfyui"
-version = "3.15.8"
+version = "3.16.0"
 source = { virtual = "custom_nodes/was-node-suite-comfyui" }
 
 [package.optional-dependencies]
