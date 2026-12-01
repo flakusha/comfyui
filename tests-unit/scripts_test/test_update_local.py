@@ -159,3 +159,33 @@ def test_commit_lock_if_changed_aborts_when_the_commit_fails(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         ul.commit_lock_if_changed()
     assert exc.value.code == 1
+
+
+def test_relock_and_sync_locks_syncs_and_commits(monkeypatch):
+    # the manifest sync moved the custom_nodes clones: the lock carries their
+    # workspace-member versions, so the run re-locks, applies it, and commits
+    calls = []
+
+    monkeypatch.setattr(ul, "run_cmd", lambda cmd, **kwargs: calls.append(cmd) or 0)
+    monkeypatch.setattr(ul, "run_sync", lambda extras: calls.append(("sync", extras)))
+    monkeypatch.setattr(ul, "commit_lock_if_changed", lambda: calls.append(("commit",)))
+
+    ul.relock_and_sync(("rocm-arch-gfx1100",))
+
+    assert ["uv", "lock"] in calls
+    assert ("sync", ("rocm-arch-gfx1100",)) in calls
+    assert ("commit",) in calls
+    assert calls.index(["uv", "lock"]) < calls.index(("sync", ("rocm-arch-gfx1100",)))
+
+
+def test_relock_and_sync_aborts_when_the_lock_fails(monkeypatch):
+    calls = []
+
+    monkeypatch.setattr(ul, "run_cmd", lambda cmd, **kwargs: 1)
+    monkeypatch.setattr(ul, "run_sync", lambda extras: calls.append(("sync", extras)))
+    monkeypatch.setattr(ul, "commit_lock_if_changed", lambda: calls.append(("commit",)))
+
+    with pytest.raises(SystemExit) as exc:
+        ul.relock_and_sync(("rocm-arch-gfx1100",))
+    assert exc.value.code == 1
+    assert calls == []

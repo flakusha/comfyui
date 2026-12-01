@@ -537,6 +537,23 @@ def commit_lock_if_changed() -> bool:
     return True
 
 
+def relock_and_sync(extra_names: tuple[str, ...]) -> None:
+    """Re-lock after the manifest sync moved the custom_nodes clones.
+
+    The lock records the workspace members&apos; own versions, so a manifest bump
+    leaves it a version behind: `uv lock --check` compares the lock against a
+    fresh resolution and fails on that drift alone. Re-lock, apply the result to
+    the env, and commit it so the tree stays clean for the next run.
+    """
+    if run_cmd(["uv", "lock"], env=uv_env()) != 0:
+        fail(
+            "uv lock failed after the manifest sync; the lock stays as it was "
+            "(stack rollback: git reset --hard refs/pre-rebase-backup)."
+        )
+    run_sync(extra_names)
+    commit_lock_if_changed()
+
+
 def warn_drift(
     extra_names: tuple[str, ...], skip: frozenset[str]
 ) -> tuple[int, dict[str, str], dict[str, str]]:
@@ -839,6 +856,12 @@ def main(argv: list[str] | None = None) -> int:
                 "git commit of the patches_base stamp failed; the edit stays in the "
                 "tree — commit custom_nodes.manifest.toml by hand, then rerun."
             )
+    # the manifest sync moved the custom_nodes clones to their pinned refs: the
+    # lock carries their workspace-member versions, so re-lock to keep the lock
+    # and the tree in step (uv lock --check must pass at the end of a run)
+    print("=== relock after manifest sync ===")
+    relock_and_sync(opts.extras)
+
     print("=== custom node dependencies ===")
     run_quietly([str(venv_python()), str(CUSTOM_NODES_DEPS), "install"])
 
