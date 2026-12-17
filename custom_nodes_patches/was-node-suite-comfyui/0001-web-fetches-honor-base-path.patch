@@ -5,9 +5,9 @@ index 033e094..f8f27c5 100644
 @@ -6,6 +6,7 @@
  // Every widget is saved and sent whether it is drawn or not.
  
- import { app } from "../../../scripts/app.js";
-+import { api } from "../../../scripts/api.js";
  import { growSockets } from "../interface/grow_sockets.mjs";
++import { api } from "../../../scripts/api.js";
+ import { registerExtension } from "../interface/loader.mjs";
  
  const EXT_NAME = "WASNodeSuite.ThreeModuleUI";
 @@ -63,7 +64,7 @@ async function declarationFor(label) {
