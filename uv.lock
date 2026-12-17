@@ -1808,7 +1808,7 @@ source = { virtual = "custom_nodes/ComfyUI-ClipProj" }
 
 [[package]]
 name = "comfyui-dasiwa-nodes"
-version = "0.5.65"
+version = "0.5.77"
 source = { virtual = "custom_nodes/ComfyUI-DaSiWa-Nodes" }
 dependencies = [
     { name = "accelerate" },
@@ -1987,7 +1987,7 @@ source = { virtual = "custom_nodes/ComfyUI-MiniMaxH3_LatentUpscaler" }
 
 [[package]]
 name = "comfyui-piflow"
-version = "1.4.2"
+version = "1.4.3"
 source = { virtual = "custom_nodes/comfyui-piflow" }
 
 [[package]]
@@ -2032,7 +2032,7 @@ source = { editable = "custom_nodes/comfyui-spectrum-minimax-h3" }
 
 [[package]]
 name = "comfyui-videohelpersuite"
-version = "1.7.10"
+version = "1.7.11"
 source = { virtual = "custom_nodes/comfyui-videohelpersuite" }
 dependencies = [
     { name = "imageio-ffmpeg" },
@@ -7042,7 +7042,7 @@ wheels = [
 
 [[package]]
 name = "res4lyf"
-version = "1.2.2"
+version = "1.2.3"
 source = { virtual = "custom_nodes/RES4LYF" }
 dependencies = [
     { name = "matplotlib" },
@@ -7061,7 +7061,7 @@ requires-dist = [
 
 [[package]]
 name = "rgthree-comfy"
-version = "1.0.2610300006"
+version = "1.0.2612152349"
 source = { virtual = "custom_nodes/rgthree-comfy" }
 
 [[package]]
@@ -8326,6 +8326,15 @@ wheels = [
 ]
 
 [[package]]
+name = "triton-windows"
+version = "3.9.0.post30"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e3/6a/3a5cead030ced5cca03b550a193f90d9a082d6be9d9310d0c6cb6bcc216c/triton_windows-3.9.0.post30-cp312-abi3-win_amd64.whl", hash = "sha256:a3d0034649de95a8bb19bd805b33d230c87af5a031fa26bddbb56b490acc2436", size = 73158093, upload-time = "2026-10-28T02:38:48.539Z" },
+    { url = "https://files.pythonhosted.org/packages/45/87/f8610ecc3e492cd36de45a7bacfa2bacdc624d36d633035329724c94ed08/triton_windows-3.9.0.post30-cp312-abi3-win_arm64.whl", hash = "sha256:14efee65f0ae116996696fd3b22f8319002894d0772f8c6055f879fac814f0e1", size = 66273069, upload-time = "2026-10-28T02:38:57.057Z" },
+]
+
+[[package]]
 name = "triton-xpu"
 version = "3.8.0"
 source = { registry = "https://download.pytorch.org/whl/xpu" }
@@ -8530,7 +8539,7 @@ wheels = [
 
 [[package]]
 name = "was-node-suite-comfyui"
-version = "3.16.0"
+version = "3.19.9"
 source = { virtual = "custom_nodes/was-node-suite-comfyui" }
 
 [package.optional-dependencies]
@@ -8566,6 +8575,7 @@ all = [
     { name = "python-docx" },
     { name = "qdrant-client" },
     { name = "rake-nltk" },
+    { name = "triton-windows", marker = "sys_platform == 'win32'" },
     { name = "tzdata" },
     { name = "xhtml2pdf" },
 ]
@@ -8600,6 +8610,9 @@ llm = [
     { name = "qdrant-client" },
     { name = "rake-nltk" },
     { name = "tzdata" },
+]
+triton = [
+    { name = "triton-windows", marker = "sys_platform == 'win32'" },
 ]
 vector-stores = [
     { name = "faiss-cpu" },
@@ -8675,12 +8688,14 @@ requires-dist = [
     { name = "qdrant-client", marker = "extra == 'llm'", specifier = ">=1.20" },
     { name = "rake-nltk", marker = "extra == 'all'", specifier = ">=1.0.6" },
     { name = "rake-nltk", marker = "extra == 'llm'", specifier = ">=1.0.6" },
+    { name = "triton-windows", marker = "sys_platform == 'win32' and extra == 'all'" },
+    { name = "triton-windows", marker = "sys_platform == 'win32' and extra == 'triton'" },
     { name = "tzdata", marker = "extra == 'all'" },
     { name = "tzdata", marker = "extra == 'llm'" },
     { name = "xhtml2pdf", marker = "extra == 'all'" },
     { name = "xhtml2pdf", marker = "extra == 'document-export'" },
 ]
-provides-extras = ["document-export", "vector-stores", "chroma", "llm", "all"]
+provides-extras = ["document-export", "vector-stores", "chroma", "triton", "llm", "all"]
 
 [[package]]
 name = "watchfiles"
