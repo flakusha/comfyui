@@ -154,7 +154,7 @@ patches_base = "0dd475a83a2dfc9a5c40eb5fa0ccacdf62c74800"
 
 [nodes.Style_Atlas]
 url = "https://github.com/atlasimp/Style_Atlas.git"
-ref = "8436680e2a7eac86bc604e40e025708cea861e7c"
+ref = "latest"
 patches = ["0001-pyproject-workspace-member.patch"]
 patches_base = "8436680e2a7eac86bc604e40e025708cea861e7c"
 
