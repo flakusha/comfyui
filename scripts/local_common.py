@@ -21,6 +21,55 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 VENV_DIR = REPO_ROOT / ".venv"
 
 
+# ---------------------------------------------------------------------------
+# Color: only on an interactive TTY. Piped/redirected/agent output stays
+# byte-identical plain text (zero ANSI escapes). NO_COLOR presence (any
+# value, incl. empty -- https://no-color.org) or TERM=dumb disables, as does
+# the --no-color CLI override (force_no_color). FORCE_COLOR is deliberately
+# not honored: it would put escapes into captured output.
+# ---------------------------------------------------------------------------
+
+_no_color_forced = False
+
+
+def color_enabled(stream=None) -> bool:
+    """True only when `stream` (default stdout) is a TTY and color is allowed."""
+    if _no_color_forced or "NO_COLOR" in os.environ or os.environ.get("TERM") == "dumb":
+        return False
+    target = sys.stdout if stream is None else stream
+    try:
+        return bool(target.isatty())
+    except (AttributeError, ValueError):
+        return False
+
+
+def force_no_color() -> None:
+    """CLI --no-color override: disable color for the rest of the process."""
+    global _no_color_forced
+    _no_color_forced = True
+
+
+def paint(text: str, code: str, *, stream=None) -> str:
+    """`text` wrapped in ANSI `code` on a TTY, unchanged otherwise."""
+    return f"\x1b[{code}m{text}\x1b[0m" if color_enabled(stream) else text
+
+
+def paint_step(text: str, *, stream=None) -> str:
+    return paint(text, "1;36", stream=stream)
+
+
+def paint_ok(text: str, *, stream=None) -> str:
+    return paint(text, "32", stream=stream)
+
+
+def paint_warn(text: str, *, stream=None) -> str:
+    return paint(text, "33", stream=stream)
+
+
+def paint_error(text: str, *, stream=None) -> str:
+    return paint(text, "31", stream=stream)
+
+
 def _exe(name: str) -> str:
     """Executable file name inside a venv, suffixed for Windows layouts."""
     return f"{name}.exe" if os.name == "nt" else name
@@ -50,7 +99,7 @@ def run_cmd(cmd: list[str], *, env: dict[str, str] | None = None) -> int:
     try:
         return subprocess.run(cmd, env=env).returncode
     except OSError as exc:
-        print(f"{cmd[0]}: {exc}", file=sys.stderr)
+        print(paint_error(f"{cmd[0]}: {exc}", stream=sys.stderr), file=sys.stderr)
         return 127
 
 
@@ -61,7 +110,7 @@ def run_quietly(cmd: list[str]) -> None:
 
 def fail(message: str) -> NoReturn:
     """Print a fatal message to stderr and exit 1 (shell `echo ... >&2; exit 1`)."""
-    print(message, file=sys.stderr)
+    print(paint_error(message, stream=sys.stderr), file=sys.stderr)
     sys.exit(1)
 
 

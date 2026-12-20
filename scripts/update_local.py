@@ -63,6 +63,11 @@ from local_common import (
     VENV_DIR,
     detect_gpu,
     fail,
+    force_no_color,
+    paint_error,
+    paint_ok,
+    paint_step,
+    paint_warn,
     run_cmd,
     run_quietly,
     venv_python,
@@ -116,6 +121,7 @@ class Options:
     gates: bool = True
     tests: bool = False
     extras: tuple[str, ...] = ()
+    no_color: bool = False
 
 
 def parse_args(argv: list[str] | None = None) -> Options:
@@ -159,6 +165,9 @@ def parse_args(argv: list[str] | None = None) -> Options:
         metavar="NAME",
         help="extra passthrough to uv sync (repeatable; rocm-arch-*/cuda/cpu/xpu are mutually exclusive, as are llama-vulkan/llama-cuda/llama-rocm/llama-cpu)",
     )
+    parser.add_argument(
+        "--no-color", action="store_true", help="disable colored status output"
+    )
     args = parser.parse_args(argv)
 
     extras = tuple(args.extra)
@@ -172,6 +181,7 @@ def parse_args(argv: list[str] | None = None) -> Options:
         gates=not args.skip_gates,
         tests=args.tests,
         extras=extras,
+        no_color=args.no_color,
     )
 
 
@@ -413,7 +423,7 @@ def save_state(path: Path, state: dict) -> None:
             json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
     except OSError as exc:
-        print(f"note: could not write {path.name}: {exc}", file=sys.stderr)
+        print(paint_warn(f"note: could not write {path.name}: {exc}", stream=sys.stderr), file=sys.stderr)
 
 
 # ---------------------------------------------------------------------------
@@ -567,8 +577,10 @@ def warn_drift(
     ]
     if drift:
         print(
-            "note: venv drift (uv pip install -U is not durable here; companion floors"
-            " follow requirements.txt automatically — ask upstream to bump requirements.txt):"
+            paint_warn(
+                "note: venv drift (uv pip install -U is not durable here; companion floors"
+                " follow requirements.txt automatically — ask upstream to bump requirements.txt):"
+            )
         )
         for name, current, lock in drift:
             print(f"  - {name}: installed {current} -> lock {lock if lock else 'removed'}")
@@ -606,8 +618,11 @@ def ensure_upstream_remote() -> None:
             )
     elif _repo_path(have) != _repo_path(UPSTREAM_URL):
         print(
-            f"warning: upstream remote points at {have}, expected {UPSTREAM_URL} — "
-            "fetching from the configured remote.",
+            paint_warn(
+                f"warning: upstream remote points at {have}, expected {UPSTREAM_URL} — "
+                "fetching from the configured remote.",
+                stream=sys.stderr,
+            ),
             file=sys.stderr,
         )
 
@@ -619,6 +634,8 @@ def ensure_upstream_remote() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     opts = parse_args(argv)
+    if opts.no_color:
+        force_no_color()
     os.chdir(REPO_ROOT)
 
     current = git_output_strict("branch", "--show-current").strip()
@@ -630,7 +647,7 @@ def main(argv: list[str] | None = None) -> int:
     # 1. fetch upstream master (FF-only refspec)
     ensure_upstream_remote()
     old_master = git_output("rev-parse", "master").strip()
-    print("=== fetching upstream master ===")
+    print(paint_step("=== fetching upstream master ==="))
     if run_cmd(["git", "fetch", "--quiet", "upstream", "master:master"]) != 0:
         fail("upstream fetch failed (non-FF or network); aborting before mirror/rebase.")
 
@@ -652,7 +669,7 @@ def main(argv: list[str] | None = None) -> int:
                 answer = ""
         if answer[:1] in ("y", "Y"):
             if run_cmd(["git", "push", "--quiet", "origin", "master:master"]) != 0:
-                print("mirror push failed (diverged remote?); continuing locally.", file=sys.stderr)
+                print(paint_error("mirror push failed (diverged remote?); continuing locally.", stream=sys.stderr), file=sys.stderr)
         else:
             print("mirror: skipped.")
 
@@ -660,7 +677,7 @@ def main(argv: list[str] | None = None) -> int:
     status = git_output_strict("status", "--porcelain", "-uno")
     if status.strip():
         # parity with the shell: dirty tree only warns; the flow continues to sync
-        print("tree is dirty; rebasing must be done manually.")
+        print(paint_warn("tree is dirty; rebasing must be done manually."))
     else:
         pre_tip = git_output_strict("rev-parse", "local").strip()
         pre_count = int(git_output_strict("rev-list", "--count", "master..local").strip())
@@ -672,9 +689,9 @@ def main(argv: list[str] | None = None) -> int:
         run_cmd(["git", "update-ref", BACKUP_REF, pre_tip])
 
         if run_cmd(["git", "rebase", "master"]) != 0:
-            print("rebase conflict; resolve then git rebase --continue, or git rebase --abort.", file=sys.stderr)
-            print("pyproject.toml conflicts: merge hunks by hand (keep both sides' [tool.uv] keys),", file=sys.stderr)
-            print("  then git rebase --continue; the updater checks uv lock afterwards.", file=sys.stderr)
+            print(paint_error("rebase conflict; resolve then git rebase --continue, or git rebase --abort.", stream=sys.stderr), file=sys.stderr)
+            print(paint_error("pyproject.toml conflicts: merge hunks by hand (keep both sides' [tool.uv] keys),", stream=sys.stderr), file=sys.stderr)
+            print(paint_error("  then git rebase --continue; the updater checks uv lock afterwards.", stream=sys.stderr), file=sys.stderr)
             short_tip = git_output("rev-parse", "--short", pre_tip).strip() or pre_tip
             fail(f"pre-rebase stack tip: refs/pre-rebase-backup ({short_tip})")
 
@@ -715,11 +732,14 @@ def main(argv: list[str] | None = None) -> int:
         # members' own versions (comfyui, the custom_nodes clones) drift on every
         # upstream bump - so --check rejected perfectly good rebases.
         if git_output_strict("diff", "--name-only", pre_tip, "local", "--", "pyproject.toml").strip():
-            print("=== uv lock --dry-run (pyproject.toml changed in rebase) ===")
+            print(paint_step("=== uv lock --dry-run (pyproject.toml changed in rebase) ==="))
             if run_cmd(["uv", "lock", "--dry-run"], env=uv_env()) != 0:
                 print(
-                    "uv lock --dry-run FAILED after a pyproject.toml-touching rebase; "
-                    "merge both sides' [tool.uv] keys in pyproject.toml, then re-run.",
+                    paint_error(
+                        "uv lock --dry-run FAILED after a pyproject.toml-touching rebase; "
+                        "merge both sides' [tool.uv] keys in pyproject.toml, then re-run.",
+                        stream=sys.stderr,
+                    ),
                     file=sys.stderr,
                 )
                 sys.exit(1)
@@ -727,13 +747,16 @@ def main(argv: list[str] | None = None) -> int:
     # 3b. custom node checkouts (manifest-pinned refs) before any dependency
     # reconciliation: the sync moves the workspace members' versions, so the
     # uv sync below sees them once instead of re-locking afterwards
-    print("=== custom node repositories (manifest refs) ===")
+    print(paint_step("=== custom node repositories (manifest refs) ==="))
     manifest = REPO_ROOT / "custom_nodes.manifest.toml"
     try:
         manifest_before = manifest.read_text(encoding="utf-8")
     except FileNotFoundError:
         manifest_before = None
-    if run_cmd([str(venv_python()), str(CUSTOM_NODES_DEPS), "sync"]) != 0:
+    deps_cmd = [str(venv_python()), str(CUSTOM_NODES_DEPS), "sync"]
+    if opts.no_color:
+        deps_cmd.append("--no-color")
+    if run_cmd(deps_cmd) != 0:
         fail(
             "manifest sync failed; aborting update "
             "(stack rollback: git reset --hard refs/pre-rebase-backup)."
@@ -800,13 +823,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     sync_mode = "applied"
     if sync_required(opts.force, dry_run_rc, would_remove, would_install):
-        print("=== uv sync (hardware extra + manager + dev) ===")
+        print(paint_step("=== uv sync (hardware extra + manager + dev) ==="))
         run_sync(opts.extras)
     else:
         # the dry-run above just proved the real sync a no-op; skipping it keeps
         # --inexact from re-auditing an env the lock already matches
         sync_mode = "skipped-clean"
-        print("uv sync: dry-run found no changes; environment already matches uv.lock")
+        print(paint_ok("uv sync: dry-run found no changes; environment already matches uv.lock"))
 
     # 4b. companion floors: pyproject [project] dependencies pins are the spec;
     # requirements.txt exact pins drive them. Rewrite each managed floor to
@@ -816,7 +839,7 @@ def main(argv: list[str] | None = None) -> int:
     # dirty-tree guard still rebases. torch etc. stay unpinned in
     # requirements.txt; hardware extras live in pyproject extras, untouched.
     if pending:
-        print("=== companion floor update (requirements.txt -> pyproject) ===")
+        print(paint_step("=== companion floor update (requirements.txt -> pyproject) ==="))
         text = pyproject_text
         for name, version in pending:
             print(f"bumping {name}: floor >= {proj_floors.get(name) or 'absent'} -> >= {version}")
@@ -843,8 +866,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # 5. the deps the workspace/lock missed (install ends with its built-in
     # post-install audit)
-    print("=== custom node dependencies ===")
-    run_quietly([str(venv_python()), str(CUSTOM_NODES_DEPS), "install"])
+    print(paint_step("=== custom node dependencies ==="))
+    install_cmd = [str(venv_python()), str(CUSTOM_NODES_DEPS), "install"]
+    if opts.no_color:
+        install_cmd.append("--no-color")
+    run_quietly(install_cmd)
 
     # 5b. llama-cpp-python GPU rebuild: the lock carries the PyPI sdist (no
     # Linux wheels), so every sync compiles it CPU-only and WAS `LLM GGUF
@@ -856,12 +882,15 @@ def main(argv: list[str] | None = None) -> int:
     # otherwise good update) — start_local's audit only checks the version.
     llama = next((name for name in opts.extras if name in LLAMA_EXTRAS), "")
     flavor = llama.removeprefix("llama-") if llama else "vulkan"
-    print(f"=== llama-cpp-python [{flavor}] ===")
-    run_quietly([str(venv_python()), str(REPO_ROOT / "scripts" / "rebuild_llama_cpp_vulkan.py"), "--flavor", flavor])
+    print(paint_step(f"=== llama-cpp-python [{flavor}] ==="))
+    rebuild_cmd = [str(venv_python()), str(REPO_ROOT / "scripts" / "rebuild_llama_cpp_vulkan.py"), "--flavor", flavor]
+    if opts.no_color:
+        rebuild_cmd.append("--no-color")
+    run_quietly(rebuild_cmd)
 
     # 6. post-bump gates
     if opts.gates:
-        print("=== gates ===")
+        print(paint_step("=== gates ==="))
         failed = False
         pyfiles = [
             name
@@ -874,7 +903,7 @@ def main(argv: list[str] | None = None) -> int:
             if run_cmd([str(ruff), "check", *pyfiles]) != 0:
                 failed = True
         elif not ruff.exists():
-            print("gate: ruff not in .venv — skipped (add to dev extra, or: uvx ruff check <files>)")
+            print(paint_warn("gate: ruff not in .venv — skipped (add to dev extra, or: uvx ruff check <files>)"))
         if opts.tests:
             # no -x: list every failing test, not just the first
             if run_cmd([str(venv_python()), "-m", "pytest", "tests-unit", "-q"]) != 0:
@@ -885,7 +914,7 @@ def main(argv: list[str] | None = None) -> int:
         if failed:
             fail("gates FAILED; stack rollback: git reset --hard refs/pre-rebase-backup (ref kept).")
     else:
-        print("gates skipped (--skip-gates).")
+        print(paint_warn("gates skipped (--skip-gates)."))
 
     # everything passed — the backup ref has served its purpose
     run_cmd(["git", "update-ref", "-d", BACKUP_REF])
@@ -911,7 +940,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"state: recorded {STATE_FILE.relative_to(REPO_ROOT)}")
 
-    print("update complete.")
+    print(paint_ok("update complete."))
     return 0
 
 

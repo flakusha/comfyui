@@ -21,7 +21,7 @@ import sys
 from glob import glob
 from pathlib import Path
 
-from local_common import REPO_ROOT, detect_gpu, run_cmd, run_quietly, venv_python
+from local_common import REPO_ROOT, detect_gpu, paint_step, run_cmd, run_quietly, venv_python
 
 # Fixed argument block, verbatim from start-local.sh (commented-out entries kept).
 FIXED_ARGS: list[str] = [
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         temp_args = ["--temp-directory", str(TEMP_ROOT)]
 
     # Pre-flight dependency audit: warn about missing custom node deps without blocking startup.
-    print("=== Custom node dependency audit ===")
+    print(paint_step("=== Custom node dependency audit ==="))
     run_quietly([str(venv_python()), str(CUSTOM_NODES_DEPS), "audit"])
     print()
 

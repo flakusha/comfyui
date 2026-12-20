@@ -38,7 +38,7 @@ import sys
 from importlib.metadata import PackageNotFoundError, version as pkg_version
 from pathlib import Path
 
-from local_common import REPO_ROOT, venv_python
+from local_common import REPO_ROOT, force_no_color, paint_error, paint_ok, paint_step, venv_python
 
 PACKAGE = "llama-cpp-python"
 
@@ -112,26 +112,29 @@ def rebuild(version: str | None, flavor: str) -> int:
         "uv", "pip", "install", "--python", str(venv_python()),
         "--force-reinstall", "--no-cache-dir", target,
     ]
-    print(f"=== rebuilding {target} [{flavor}] ({cmake_args or 'plain CPU'}) ===")
+    print(paint_step(f"=== rebuilding {target} [{flavor}] ({cmake_args or 'plain CPU'}) ==="))
     try:
         rc = subprocess.run(cmd, cwd=REPO_ROOT, env=env).returncode
     except OSError as exc:
-        print(f"{cmd[0]}: {exc}", file=sys.stderr)
+        print(paint_error(f"{cmd[0]}: {exc}", stream=sys.stderr), file=sys.stderr)
         return 127
     if rc != 0:
-        print(f"rebuild failed (exit {rc})", file=sys.stderr)
+        print(paint_error(f"rebuild failed (exit {rc})", stream=sys.stderr), file=sys.stderr)
         return rc
     # The sdist compile takes minutes; a killed/timed-out caller must not
     # mistake "installer started" for "offload works". Verify the live
     # install before reporting success.
     if flavor != "cpu" and not gpu_ready():
         print(
-            f"{PACKAGE} rebuilt but GPU offload still reports False — the "
-            "install phase may not have completed. Rerun with --force.",
+            paint_error(
+                f"{PACKAGE} rebuilt but GPU offload still reports False — the "
+                "install phase may not have completed. Rerun with --force.",
+                stream=sys.stderr,
+            ),
             file=sys.stderr,
         )
         return 1
-    print(f"{PACKAGE} [{flavor}]: ready.")
+    print(paint_ok(f"{PACKAGE} [{flavor}]: ready."))
     return 0
 
 
@@ -143,7 +146,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="exit 0 when GPU offload works, 1 otherwise (no install)")
     parser.add_argument("--force", action="store_true",
                         help="rebuild even when GPU offload already works")
+    parser.add_argument("--no-color", action="store_true",
+                        help="disable colored status output")
     opts = parser.parse_args(argv)
+    if opts.no_color:
+        force_no_color()
     os.chdir(REPO_ROOT)
     ready = gpu_ready()
     if opts.check:
@@ -153,10 +160,10 @@ def main(argv: list[str] | None = None) -> int:
         return rebuild(locked_version(), "cpu")
     problem = check_toolchain(opts.flavor)
     if problem is not None:
-        print(problem, file=sys.stderr)
+        print(paint_error(problem, stream=sys.stderr), file=sys.stderr)
         return 2
     if ready and not opts.force:
-        print(f"{PACKAGE}: GPU offload already ready; nothing to do.")
+        print(paint_ok(f"{PACKAGE}: GPU offload already ready; nothing to do."))
         return 0
     return rebuild(locked_version(), opts.flavor)
 

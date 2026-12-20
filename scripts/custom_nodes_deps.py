@@ -58,6 +58,8 @@ try:
 except ImportError:
     HAS_PACKAGING = False
 
+from local_common import force_no_color, paint_error, paint_ok, paint_step, paint_warn
+
 # ---------------------------------------------------------------------------
 # Data model
 # ---------------------------------------------------------------------------
@@ -430,9 +432,9 @@ def install_missing(
     try:
         subprocess.run(cmd, check=True)
     except subprocess.CalledProcessError as e:
-        print(f"  ERROR installing {len(missing)} package(s): {e}", file=sys.stderr)
+        print(paint_error(f"  ERROR installing {len(missing)} package(s): {e}", stream=sys.stderr), file=sys.stderr)
     except FileNotFoundError:
-        print("  ERROR: 'uv' not found in PATH", file=sys.stderr)
+        print(paint_error("  ERROR: 'uv' not found in PATH", stream=sys.stderr), file=sys.stderr)
         return results
 
     # Re-audit after install, preserving declared_by from original results
@@ -1400,7 +1402,7 @@ def sync_node(
         # refuse BEFORE any git op: git in a bare directory walks up into
         # whatever repo contains it (this one) and fetches from its origin
         print(
-            f"{name}: REFUSED: exists but is not a git clone (Manager-installed "
+            f"{name}: {paint_error('REFUSED', stream=sys.stderr)}: exists but is not a git clone (Manager-installed "
             "copy?); move it aside by hand and re-run — the manifest clone "
             "replaces it",
             file=sys.stderr,
@@ -1414,20 +1416,20 @@ def sync_node(
         if dry_run:
             print(f"{name}: would clone {pin.url} at ref {pin.ref}")
             return None
-        print(f"{name}: cloning {pin.url}")
+        print(f"{name}: {paint_step('cloning')} {pin.url}")
         if _git_run(None, "clone", pin.url, str(repo)) != 0:
-            print(f"{name}: FAILED: git clone {pin.url}", file=sys.stderr)
+            print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git clone {pin.url}", file=sys.stderr)
             return None
         did.append("cloned")
     elif not dry_run:
         if _git_run(repo, "fetch", "--prune", "--tags", "origin") != 0:
-            print(f"{name}: FAILED: git fetch origin", file=sys.stderr)
+            print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git fetch origin", file=sys.stderr)
             return None
 
     try:
         target, branch = resolve_pin(repo, pin.ref)
     except SyncError as e:
-        print(f"{name}: FAILED: {e}", file=sys.stderr)
+        print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: {e}", file=sys.stderr)
         if refusals is not None:
             refusals.add(name)
         return None
@@ -1446,7 +1448,7 @@ def sync_node(
                     applied, err = _patch_refusal(repo, name, pin)
                     if err:
                         print(
-                            f"{name}: REFUSED: {err} (ref {pin.ref})", file=sys.stderr
+                            f"{name}: {paint_error('REFUSED', stream=sys.stderr)}: {err} (ref {pin.ref})", file=sys.stderr
                         )
                         if refusals is not None:
                             refusals.add(name)
@@ -1468,7 +1470,7 @@ def sync_node(
                 except SyncError as e:
                     err = str(e)
                 if err:
-                    print(f"{name}: REFUSED: {err} (ref {pin.ref})", file=sys.stderr)
+                    print(f"{name}: {paint_error('REFUSED', stream=sys.stderr)}: {err} (ref {pin.ref})", file=sys.stderr)
                     if refusals is not None:
                         refusals.add(name)
                     return None
@@ -1479,7 +1481,7 @@ def sync_node(
             if did:
                 print(f"{name}: {' + '.join(did)} -> {target} (ref {pin.ref})")
             else:
-                print(f"{name}: ok {target} (ref {pin.ref})")
+                print(f"{name}: {paint_ok('ok')} {target} (ref {pin.ref})")
             return target
         patch_files: list[Path] | None = None
         if plan.verb == "refuse" and plan.detail.startswith("dirty worktree") and pin.patches:
@@ -1489,7 +1491,7 @@ def sync_node(
             try:
                 patch_files = _patch_files(name, pin)
             except SyncError as e:
-                print(f"{name}: FAILED: {e}", file=sys.stderr)
+                print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: {e}", file=sys.stderr)
                 if refusals is not None:
                     refusals.add(name)
                 return None
@@ -1498,12 +1500,12 @@ def sync_node(
                     print(f"{name}: would reset the applied patch stack and re-converge")
                     return None
                 if _git_run(repo, "reset", "--hard", "HEAD") != 0:
-                    print(f"{name}: FAILED: git reset --hard HEAD", file=sys.stderr)
+                    print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git reset --hard HEAD", file=sys.stderr)
                     return None
                 did.append("reset patch stack")
                 continue
         if plan.verb == "refuse":
-            print(f"{name}: REFUSED: {plan.detail} (ref {pin.ref})", file=sys.stderr)
+            print(f"{name}: {paint_error('REFUSED', stream=sys.stderr)}: {plan.detail} (ref {pin.ref})", file=sys.stderr)
             if refusals is not None:
                 refusals.add(name)
             return None
@@ -1512,7 +1514,7 @@ def sync_node(
             return None
         if plan.verb == "detach":
             if _git_run(repo, "checkout", "--detach", target) != 0:
-                print(f"{name}: FAILED: git checkout --detach {target[:12]}", file=sys.stderr)
+                print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git checkout --detach {target[:12]}", file=sys.stderr)
                 return None
             did.append("detached")
         elif plan.verb == "checkout_branch":
@@ -1521,7 +1523,7 @@ def sync_node(
                     repo, "merge-base", "--is-ancestor", f"refs/heads/{branch}", target
                 ):
                     print(
-                        f"{name}: REFUSED: local {branch} diverged from the pinned ref "
+                        f"{name}: {paint_error('REFUSED', stream=sys.stderr)}: local {branch} diverged from the pinned ref "
                         "(local commits?); refusing to discard them",
                         file=sys.stderr,
                     )
@@ -1532,19 +1534,19 @@ def sync_node(
             else:
                 args = ("checkout", "-b", branch, f"origin/{branch}")
             if _git_run(repo, *args) != 0:
-                print(f"{name}: FAILED: git {' '.join(args)}", file=sys.stderr)
+                print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git {' '.join(args)}", file=sys.stderr)
                 return None
             did.append(f"checked out {branch}")
         elif plan.verb == "ff":
             old = state.head
             if _git_run(repo, "merge", "--ff-only", f"origin/{branch}") != 0:
-                print(f"{name}: FAILED: fast-forward {branch}", file=sys.stderr)
+                print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: fast-forward {branch}", file=sys.stderr)
                 return None
             did.append(f"fast-forwarded {branch} {old[:12]}..")
         else:  # clone is handled before the loop; anything else is a bug
-            print(f"{name}: FAILED: unexpected plan verb {plan.verb}", file=sys.stderr)
+            print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: unexpected plan verb {plan.verb}", file=sys.stderr)
             return None
-    print(f"{name}: FAILED: could not converge onto the pinned ref", file=sys.stderr)
+    print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: could not converge onto the pinned ref", file=sys.stderr)
     return None
 
 
@@ -1556,7 +1558,7 @@ def run_sync_manifest(manifest: Path, dry_run: bool = False) -> int:
     try:
         text = manifest.read_text(encoding="utf-8")
     except FileNotFoundError:
-        print(f"ERROR: manifest not found: {manifest}", file=sys.stderr)
+        print(paint_error(f"ERROR: manifest not found: {manifest}", stream=sys.stderr), file=sys.stderr)
         return 1
     original_text = text
     try:
@@ -1587,7 +1589,7 @@ def run_sync_manifest(manifest: Path, dry_run: bool = False) -> int:
         for name, sha in sorted(stamps.items()):
             new_text, err = stamp_manifest_text(text, name, sha)
             if err:
-                print(f"{name}: ERROR: {err}", file=sys.stderr)
+                print(paint_error(f"{name}: ERROR: {err}", stream=sys.stderr), file=sys.stderr)
                 continue
             if new_text == text:
                 continue  # already stamped at this hash; nothing changed
@@ -1595,7 +1597,7 @@ def run_sync_manifest(manifest: Path, dry_run: bool = False) -> int:
                 parse_manifest(new_text)  # never leave broken TOML behind
             except (tomllib.TOMLDecodeError, ValueError) as e:
                 print(
-                    f"{name}: ERROR: stamping would break the manifest: {e}",
+                    paint_error(f"{name}: ERROR: stamping would break the manifest: {e}", stream=sys.stderr),
                     file=sys.stderr,
                 )
                 continue
@@ -1605,27 +1607,29 @@ def run_sync_manifest(manifest: Path, dry_run: bool = False) -> int:
             try:
                 manifest.write_text(text, encoding="utf-8")
             except OSError as exc:
-                print(f"ERROR: could not write {manifest}: {exc}", file=sys.stderr)
+                print(paint_error(f"ERROR: could not write {manifest}: {exc}", stream=sys.stderr), file=sys.stderr)
                 return 1
 
     if dry_run:
         would = sorted(set(pins) - set(resolved) - refusals)
         print(
-            f"dry run: {len(resolved)} at pin, {len(would)} would "
-            f"clone/move ({', '.join(would) or 'none'}), "
-            f"{len(failed)} refused — nothing written."
+            paint_step(
+                f"dry run: {len(resolved)} at pin, {len(would)} would "
+                f"clone/move ({', '.join(would) or 'none'}), "
+                f"{len(failed)} refused — nothing written."
+            )
         )
     else:
         if failed:
             print(
-                f"{len(failed)} node(s) refused/failed: {', '.join(failed)}",
+                paint_error(f"{len(failed)} node(s) refused/failed: {', '.join(failed)}", stream=sys.stderr),
                 file=sys.stderr,
             )
         else:
             # only a fully settled sync may overwrite the last-settled record
             if resolved:
                 save_refs_state(pins, resolved)
-            print(f"all {len(pins)} manifest node(s) settled at their pinned refs.")
+            print(paint_ok(f"all {len(pins)} manifest node(s) settled at their pinned refs."))
     return 1 if failed else 0
 
 
@@ -1679,7 +1683,7 @@ def run_stamp_patches_base(manifest: Path, names: list[str], dry_run: bool = Fal
     try:
         text = manifest.read_text(encoding="utf-8")
     except FileNotFoundError:
-        print(f"ERROR: manifest not found: {manifest}", file=sys.stderr)
+        print(paint_error(f"ERROR: manifest not found: {manifest}", stream=sys.stderr), file=sys.stderr)
         return 1
     try:
         pins = parse_manifest(text)
@@ -1820,13 +1824,15 @@ def main() -> int:
         description="Audit and install custom_nodes dependencies; sync their git checkouts",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--no-color", action="store_true", help="Disable colored status output")
 
     # audit
-    audit_parser = sub.add_parser("audit", help="Report missing/conflicting/OK packages")
+    audit_parser = sub.add_parser("audit", parents=[common], help="Report missing/conflicting/OK packages")
     audit_parser.add_argument("--json", action="store_true", help="Output as JSON")
 
     # install
-    install_parser = sub.add_parser("install", help="Install missing packages")
+    install_parser = sub.add_parser("install", parents=[common], help="Install missing packages")
     install_parser.add_argument(
         "--dry-run", action="store_true", help="Show what would be installed"
     )
@@ -1835,6 +1841,7 @@ def main() -> int:
     # sync (needs no 'packaging': git-side work only, no venv audit)
     sync_parser = sub.add_parser(
         "sync",
+        parents=[common],
         help="Clone/checkout custom_nodes repos pinned in custom_nodes.manifest.toml",
     )
     sync_parser.add_argument(
@@ -1858,6 +1865,8 @@ def main() -> int:
     )
 
     args = parser.parse_args()
+    if args.no_color:
+        force_no_color()
 
     if args.command == "sync":
         if args.stamp_patches_base:
@@ -1868,8 +1877,11 @@ def main() -> int:
 
     if not HAS_PACKAGING:
         print(
-            "ERROR: 'packaging' library is required but not installed.\n"
-            "Install it with: uv pip install packaging",
+            paint_error(
+                "ERROR: 'packaging' library is required but not installed.\n"
+                "Install it with: uv pip install packaging",
+                stream=sys.stderr,
+            ),
             file=sys.stderr,
         )
         return 1
@@ -1878,14 +1890,17 @@ def main() -> int:
     try:
         entries, extra_problems = discover_all_deps()
     except (tomllib.TOMLDecodeError, ValueError) as e:
-        print(f"ERROR: {MANIFEST_PATH.name}: {e}", file=sys.stderr)
+        print(paint_error(f"ERROR: {MANIFEST_PATH.name}: {e}", stream=sys.stderr), file=sys.stderr)
         return 1
     if extra_problems:
         for problem in extra_problems:
-            print(f"ERROR: {problem}", file=sys.stderr)
+            print(paint_error(f"ERROR: {problem}", stream=sys.stderr), file=sys.stderr)
         print(
-            "Fix the extras in custom_nodes.manifest.toml; refusing to audit "
-            "a partially-expanded dependency set.",
+            paint_error(
+                "Fix the extras in custom_nodes.manifest.toml; refusing to audit "
+                "a partially-expanded dependency set.",
+                stream=sys.stderr,
+            ),
             file=sys.stderr,
         )
         return 1
@@ -1913,15 +1928,15 @@ def main() -> int:
 
     if args.dry_run:
         if missing:
-            print("Would install:")
+            print(paint_step("Would install:"))
             for r in missing:
                 spec = f"{r.specifier}" if r.specifier else ""
                 print(f"  {r.package}{spec}")
         else:
-            print("Nothing to install — all packages present.")
+            print(paint_ok("Nothing to install — all packages present."))
         if conflicts:
             print()
-            print("Warnings (version conflicts, NOT auto-fixed):")
+            print(paint_warn("Warnings (version conflicts, NOT auto-fixed):"))
             for r in conflicts:
                 print(
                     f"  {r.package}: installed {r.installed_version}, "
@@ -1934,15 +1949,15 @@ def main() -> int:
 
     # Actual install
     if missing:
-        print(f"Installing {len(missing)} missing package(s)...")
+        print(paint_step(f"Installing {len(missing)} missing package(s)..."))
         post_results = install_missing(results, dry_run=False)
     else:
-        print("Nothing to install — all packages present.")
+        print(paint_ok("Nothing to install — all packages present."))
         post_results = results
 
     if conflicts:
         print()
-        print("Warnings (version conflicts, NOT auto-fixed):")
+        print(paint_warn("Warnings (version conflicts, NOT auto-fixed):"))
         for r in conflicts:
             print(
                 f"  {r.package}: installed {r.installed_version}, "
@@ -1955,7 +1970,7 @@ def main() -> int:
         print_json(post_results)
     else:
         print()
-        print("Post-install audit:")
+        print(paint_step("Post-install audit:"))
         print_table(post_results)
 
     # Exit 1 if still missing, conflict, or a site patch refused
