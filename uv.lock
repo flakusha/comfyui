@@ -58,6 +58,7 @@ members = [
     "minimaxh3-director",
     "res4lyf",
     "rgthree-comfy",
+    "style-atlas",
     "was-node-suite-comfyui",
 ]
 overrides = [{ name = "opencv-python-headless" }]
@@ -7757,6 +7758,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d90
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", hash = "sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4", size = 80571, upload-time = "2026-10-24T15:04:10.371Z" },
 ]
+
+[[package]]
+name = "style-atlas"
+version = "0.1.0"
+source = { virtual = "custom_nodes/Style_Atlas" }
+dependencies = [
+    { name = "openpyxl" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "openpyxl", specifier = ">=3.1" }]
 
 [[package]]
 name = "svglib"

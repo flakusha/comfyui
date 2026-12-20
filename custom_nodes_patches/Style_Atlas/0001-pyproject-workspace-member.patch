@@ -1,0 +1,11 @@
+diff --git a/pyproject.toml b/pyproject.toml
+new file mode 100644
+index 0000000..2585ddd
+--- /dev/null
++++ b/pyproject.toml
+@@ -0,0 +1,5 @@
++[project]
++name = "Style_Atlas"
++description = "Style Atlas for ComfyUI"
++version = "0.1.0"
++dependencies = ["openpyxl>=3.1"]
