@@ -206,7 +206,7 @@ patches = [
   "0002-llm-gguf-gpu-backend-wording.patch",
   "0003-llm-seeds-stay-fixed-for-caching.patch",
 ]
-patches_base = "7488023d385af99e084e7ea42c4f7fadcf42fa80"
+patches_base = "2c802707df77b8db27e90b8fe2640d4a41e8c76d"
 
 [nodes.comfyui-minimaxh3-director]
 url = "https://github.com/flakusha/ComfyUI-MiniMaxH3-Director.git"
