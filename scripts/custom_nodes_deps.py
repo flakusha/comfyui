@@ -43,8 +43,12 @@ import py_compile
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
+import urllib.request
+import zipfile
+import shutil
 from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError, version as pkg_version
 from pathlib import Path
@@ -1376,6 +1380,55 @@ def save_refs_state(pins: dict[str, NodePin], resolved: dict[str, str]) -> None:
         print(f"note: could not write {REFS_STATE_FILE.name}: {exc}", file=sys.stderr)
 
 
+def _normalize_archive_url(url: str) -> str:
+    # Hugging Face /blob/ URLs return HTML; /resolve/ serves the raw file.
+    if "huggingface.co" in url and "/blob/" in url:
+        return url.replace("/blob/", "/resolve/", 1)
+    return url
+
+def _is_archive_url(url: str) -> bool:
+    low = url.lower().split("?")[0].split("#")[0]
+    return low.endswith((".zip", ".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tar"))
+
+
+def _extract_archive(archive: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        with zipfile.ZipFile(archive) as zf:
+            zf.extractall(dest)
+    except Exception:
+        with tarfile.open(archive) as tf:
+            tf.extractall(dest)
+    entries = [p for p in dest.iterdir()]
+    if len(entries) == 1 and entries[0].is_dir():
+        inner = entries[0]
+        for p in inner.iterdir():
+            shutil.move(str(p), str(dest / p.name))
+        inner.rmdir()
+
+
+def _install_archive(name: str, pin: NodePin, repo: Path, dry_run: bool) -> bool:
+    if dry_run:
+        print(f"{name}: would download {_normalize_archive_url(pin.url)} and extract into {repo}")
+        return True
+    url = _normalize_archive_url(pin.url)
+    print(f"{name}: {paint_step('downloading')} {url}")
+    repo.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        archive = Path(td) / "archive"
+        urllib.request.urlretrieve(url, archive)
+        if repo.exists():
+            shutil.rmtree(repo)
+        _extract_archive(archive, repo)
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "archive import"],
+        check=True,
+    )
+    return True
+
+
 def sync_node(
     name: str,
     pin: NodePin,
@@ -1412,27 +1465,40 @@ def sync_node(
         return None
 
     did: list[str] = []
+    is_archive = _is_archive_url(pin.url)
     if not repo.is_dir():
-        if dry_run:
-            print(f"{name}: would clone {pin.url} at ref {pin.ref}")
-            return None
-        print(f"{name}: {paint_step('cloning')} {pin.url}")
-        if _git_run(None, "clone", pin.url, str(repo)) != 0:
-            print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git clone {pin.url}", file=sys.stderr)
-            return None
-        did.append("cloned")
-    elif not dry_run:
+        if is_archive:
+            if dry_run:
+                print(f"{name}: would download {_normalize_archive_url(pin.url)} and extract into {repo}")
+                return None
+            if not _install_archive(name, pin, repo, dry_run):
+                return None
+            did.append("extracted")
+        else:
+            if dry_run:
+                print(f"{name}: would clone {pin.url} at ref {pin.ref}")
+                return None
+            print(f"{name}: {paint_step('cloning')} {pin.url}")
+            if _git_run(None, "clone", pin.url, str(repo)) != 0:
+                print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git clone {pin.url}", file=sys.stderr)
+                return None
+            did.append("cloned")
+    elif not dry_run and not is_archive:
         if _git_run(repo, "fetch", "--prune", "--tags", "origin") != 0:
             print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: git fetch origin", file=sys.stderr)
             return None
 
-    try:
-        target, branch = resolve_pin(repo, pin.ref)
-    except SyncError as e:
-        print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: {e}", file=sys.stderr)
-        if refusals is not None:
-            refusals.add(name)
-        return None
+    if is_archive:
+        target = _git_out(repo, "rev-parse", "HEAD").strip()
+        branch = None
+    else:
+        try:
+            target, branch = resolve_pin(repo, pin.ref)
+        except SyncError as e:
+            print(f"{name}: {paint_error('FAILED', stream=sys.stderr)}: {e}", file=sys.stderr)
+            if refusals is not None:
+                refusals.add(name)
+            return None
 
     for _ in range(3):  # checkout_branch may cascade into one ff; never more
         state = repo_state(repo, target=target, branch=branch)

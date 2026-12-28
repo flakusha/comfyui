@@ -105,7 +105,7 @@ patches_base = "c01ba8fb8f41b4f2094dbd0b185cdc238fb6134c"
 url = "https://github.com/darksidewalker/ComfyUI-DaSiWa-Nodes.git"
 ref = "main"
 patches = ["0001-continuity-analyze-cancel-on-client-disconnect.patch", "0002-local-fork-changes.patch", "0003-bump-deps.patch"]
-patches_base = "1e2a4a472b1593c0fa9be37ea80da498cff15ac4"
+patches_base = "4fb1575bf16da2c6e971d4da3a5d92c43c0c158c"
 
 [nodes.ComfyUI-DeGrid]
 url = "https://github.com/lunaaispace-eng/ComfyUI-DeGrid.git"
@@ -202,7 +202,7 @@ patches = [
   "0002-llm-gguf-gpu-backend-wording.patch",
   "0003-llm-seeds-stay-fixed-for-caching.patch",
 ]
-patches_base = "2c802707df77b8db27e90b8fe2640d4a41e8c76d"
+patches_base = "f1bd1a35e1ca125a5337d70d65970ec7b9bdb2f0"
 
 [nodes.comfyui-minimaxh3-director]
 url = "https://github.com/flakusha/ComfyUI-MiniMaxH3-Director.git"
@@ -221,7 +221,3 @@ url = "https://github.com/StanLukuvka/ComfyUI-SPEED-Sampler.git"
 ref = "main"
 patches = ["0001-bump-numpy.patch"]
 patches_base = "a9536fdb928d1b1d9f445b0b354521ae8983ffdf"
-
-[nodes.comfyui-piflow]
-url = "https://github.com/Lakonik/ComfyUI-piFlow.git"
-ref = "main"
