@@ -21,7 +21,14 @@ import sys
 from glob import glob
 from pathlib import Path
 
-from local_common import REPO_ROOT, detect_gpu, paint_step, run_cmd, run_quietly, venv_python
+from local_common import (
+    REPO_ROOT,
+    detect_gpu,
+    paint_step,
+    run_cmd,
+    run_quietly,
+    venv_python,
+)
 
 # Fixed argument block, verbatim from start-local.sh (commented-out entries kept).
 FIXED_ARGS: list[str] = [
@@ -32,7 +39,7 @@ FIXED_ARGS: list[str] = [
     "latent2rgb",
     # "--use-pytorch-cross-attention",
     "--use-ck-attention",
-    "--enable-manager",
+    # "--enable-manager",
     # "--fast", "autotune",
 ]
 
@@ -55,12 +62,23 @@ def main(argv: list[str] | None = None) -> int:
         print("  " + " ".join(a for a in FIXED_ARGS if not a.startswith("#")))
         print("  --output-directory " + str(OUTPUT_DIRECTORY))
         if TEMP_ROOT is not None:
-            print("  --temp-directory " + str(TEMP_ROOT) + "  (TMPDIR=" + str(TEMP_ROOT) + ")")
+            print(
+                "  --temp-directory "
+                + str(TEMP_ROOT)
+                + "  (TMPDIR="
+                + str(TEMP_ROOT)
+                + ")"
+            )
         return 0
     os.chdir(REPO_ROOT)
     env = dict(os.environ)
     hardware, _arch = detect_gpu()
-    if hardware is not None and hardware.startswith("rocm-arch") and hardware != "rocm-arch-all" and "ROCR_VISIBLE_DEVICES" not in env:
+    if (
+        hardware is not None
+        and hardware.startswith("rocm-arch")
+        and hardware != "rocm-arch-all"
+        and "ROCR_VISIBLE_DEVICES" not in env
+    ):
         # Prefer the dGPU: on mixed iGPU+dGPU boxes (e.g. gfx1036 + gfx1100)
         # the iGPU disables comfy-kitchen WMMA via capability intersection.
         # Explicit env wins; detection only supplies the default.
