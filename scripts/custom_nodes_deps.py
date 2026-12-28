@@ -1381,6 +1381,28 @@ def save_refs_state(pins: dict[str, NodePin], resolved: dict[str, str]) -> None:
         print(f"note: could not write {REFS_STATE_FILE.name}: {exc}", file=sys.stderr)
 
 
+ARCHIVE_HASHES_FILE = (
+    Path(__file__).resolve().parent.parent / ".local-state" / "custom-nodes-archive-hashes.json"
+)
+
+
+def load_archive_hashes() -> dict:
+    try:
+        return json.loads(ARCHIVE_HASHES_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_archive_hashes(hashes: dict) -> None:
+    try:
+        ARCHIVE_HASHES_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ARCHIVE_HASHES_FILE.write_text(
+            json.dumps(hashes, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    except OSError as exc:
+        print(f"note: could not write {ARCHIVE_HASHES_FILE.name}: {exc}", file=sys.stderr)
+
+
 def _normalize_archive_url(url: str) -> str:
     # Hugging Face /blob/ URLs return HTML; /resolve/ serves the raw file.
     if "huggingface.co" in url and "/blob/" in url:
@@ -1418,6 +1440,11 @@ def _install_archive(name: str, pin: NodePin, repo: Path, dry_run: bool) -> bool
     with tempfile.TemporaryDirectory() as td:
         archive = Path(td) / "archive"
         urllib.request.urlretrieve(url, archive)
+        sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+        hashes = load_archive_hashes()
+        if hashes.get(name) == sha and repo.exists():
+            print(f"{name}: archive unchanged, skipping")
+            return True
         if repo.exists():
             shutil.rmtree(repo)
         _extract_archive(archive, repo)
@@ -1427,6 +1454,9 @@ def _install_archive(name: str, pin: NodePin, repo: Path, dry_run: bool) -> bool
         ["git", "-C", str(repo), "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "archive import"],
         check=True,
     )
+    hashes = load_archive_hashes()
+    hashes[name] = sha
+    save_archive_hashes(hashes)
     return True
 
 
