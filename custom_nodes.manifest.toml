@@ -192,10 +192,6 @@ ref = "main"
 patches = ["0001-null-content-graceful-error.patch"]
 patches_base = "0ae61519ad61ec7d54558ec4344cc7fa15a714ca"
 
-[nodes.rgthree-comfy]
-url = "https://github.com/rgthree/rgthree-comfy"
-ref = "latest"
-
 [nodes.was-node-suite-comfyui]
 url = "https://github.com/WASasquatch/was-node-suite-comfyui.git"
 ref = "main"
