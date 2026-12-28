@@ -221,3 +221,7 @@ url = "https://github.com/StanLukuvka/ComfyUI-SPEED-Sampler.git"
 ref = "main"
 patches = ["0001-bump-numpy.patch"]
 patches_base = "a9536fdb928d1b1d9f445b0b354521ae8983ffdf"
+
+[nodes.kromoss-artist-embeddings]
+url = "https://huggingface.co/lodestones/kromoss-artist-embeddings/blob/main/kromoss_artist_embeddings.zip"
+ref = "latest"
