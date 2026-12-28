@@ -35,6 +35,7 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import importlib.util
 import json
@@ -1616,11 +1617,12 @@ def sync_node(
     return None
 
 
-def run_sync_manifest(manifest: Path, dry_run: bool = False) -> int:
+def run_sync_manifest(manifest: Path, dry_run: bool = False, jobs: int = 8) -> int:
     """Converge custom_nodes/ to the manifest: clone missing repos, move every
     checkout onto its pinned ref, echo + record the resolved full hash per
     node. Exits 1 if any node refused or failed (a dry run exits 1 only on
     refusals; planned clone/moves are a plan summary, not failures)."""
+    jobs = max(1, min(10, jobs))
     try:
         text = manifest.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -1636,12 +1638,20 @@ def run_sync_manifest(manifest: Path, dry_run: bool = False) -> int:
     resolved: dict[str, str] = {}
     refusals: set[str] = set()
     stamps: dict[str, str] = {}
-    for name in sorted(pins):
-        hash_ = sync_node(
-            name, pins[name], dry_run=dry_run, refusals=refusals, stamps=stamps
-        )
-        if hash_:
-            resolved[name] = hash_
+    def _run_one(name):
+        refusals_local = set()
+        stamps_local = {}
+        hash_ = sync_node(name, pins[name], dry_run=dry_run, refusals=refusals_local, stamps=stamps_local)
+        return name, hash_, refusals_local, stamps_local
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+        futures = [ex.submit(_run_one, name) for name in sorted(pins)]
+        for fut in concurrent.futures.as_completed(futures):
+            name, hash_, r, s = fut.result()
+            if hash_:
+                resolved[name] = hash_
+            refusals |= r
+            stamps.update(s)
     if dry_run:
         failed = sorted(refusals)
     else:
@@ -1739,13 +1749,14 @@ def stamp_manifest_text(text: str, name: str, sha: str) -> tuple[str, str | None
     return text, f"[nodes.{name}]: declares no patches to stamp a base for"
 
 
-def run_stamp_patches_base(manifest: Path, names: list[str], dry_run: bool = False) -> int:
+def run_stamp_patches_base(manifest: Path, names: list[str], dry_run: bool = False, jobs: int = 8) -> int:
     """Settle the named patch-declaring node(s) at their pinned refs (patches
     applied) and record each resolved hash as the node's patches_base in the
     manifest — the commit the stack was just verified against. This is a
     subset sync: other nodes are untouched and the last-settled refs record
     (custom-nodes-refs.json) is deliberately not overwritten.
     """
+    jobs = max(1, min(10, jobs))
     try:
         text = manifest.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -1758,6 +1769,8 @@ def run_stamp_patches_base(manifest: Path, names: list[str], dry_run: bool = Fal
         return 1
 
     failures: list[str] = []
+    resolved: dict[str, str] = {}
+    refusals: set[str] = set()
     for name in names:
         pin = pins.get(name)
         if pin is None:
@@ -1770,18 +1783,20 @@ def run_stamp_patches_base(manifest: Path, names: list[str], dry_run: bool = Fal
             )
             failures.append(name)
 
-    resolved: dict[str, str] = {}
-    refusals: set[str] = set()
-    for name in names:
-        if name in failures:
-            continue
-        hash_ = sync_node(name, pins[name], dry_run=dry_run, refusals=refusals)
-        if hash_:
-            resolved[name] = hash_
-        elif not (dry_run and name not in refusals):
-            failures.append(name)  # sync_node printed the refusal
-        # else: a dry-run plan (would clone/move) — the prediction below
-        # reports the stamp that would follow; a plan is not a failure
+    def _run_one(name):
+        refusals_local = set()
+        hash_ = sync_node(name, pins[name], dry_run=dry_run, refusals=refusals_local)
+        return name, hash_, refusals_local
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+        futures = [ex.submit(_run_one, name) for name in names if name not in failures]
+        for fut in concurrent.futures.as_completed(futures):
+            name, hash_, r = fut.result()
+            refusals |= r
+            if hash_:
+                resolved[name] = hash_
+            elif not (dry_run and name not in refusals):
+                failures.append(name)
 
     stamped = 0
     for name in names:
@@ -1922,9 +1937,17 @@ def main() -> int:
         help="Plan only: resolve pins against last-fetched refs, mutate nothing",
     )
     sync_parser.add_argument(
+        "--jobs",
+        type=int,
+        default=8,
+        help="Concurrency for sync (1-10, default 8)",
+    )
+    sync_parser.add_argument(
         "--stamp-patches-base",
         nargs="+",
         metavar="NODE",
+        dest="stamp_patches_base",
+        default=None,
         help="Sync only these patch-declaring node(s), then record each node's "
         "resolved commit hash as its patches_base in the manifest "
         "(inserted next to patches, or updated in place on re-stamp)",
@@ -1937,9 +1960,9 @@ def main() -> int:
     if args.command == "sync":
         if args.stamp_patches_base:
             return run_stamp_patches_base(
-                args.manifest, args.stamp_patches_base, args.dry_run
+                args.manifest, args.stamp_patches_base, args.dry_run, args.jobs
             )
-        return run_sync_manifest(args.manifest, args.dry_run)
+        return run_sync_manifest(args.manifest, args.dry_run, args.jobs)
 
     if not HAS_PACKAGING:
         print(
