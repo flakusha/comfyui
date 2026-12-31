@@ -1,4 +1,4 @@
-diff --git a/.github/scripts/fixtures/h3_vendor_fingerprints.json b/.tmp/dasiwa-b1clean/.github/scripts/fixtures/h3_vendor_fingerprints.json
+diff --git a/.github/scripts/fixtures/h3_vendor_fingerprints.json b/.github/scripts/fixtures/h3_vendor_fingerprints.json
 deleted file mode 100644
 index d1f82550c..000000000
 --- a/.github/scripts/fixtures/h3_vendor_fingerprints.json
@@ -2438,7 +2438,7 @@ diff --git a/nodes/h3_forge.py b/nodes/h3_forge.py
 index 18a3e3212..6b89e801b 100644
 --- a/nodes/h3_forge.py
 +++ b/nodes/h3_forge.py
-@@ -109,7 +109,7 @@ from .h3_prompting import (
+@@ -109,8 +109,8 @@ from .h3_prompting import (
  )
  from .h3_people import FIND_PEOPLE_PROMPT, crop_image_b64, parse_people, picture_size
  from .h3_cast import (CAST_TEXT_MAX, MAX_CHARACTERS, cast_for, cast_look, cast_unit, carded_tags, character_cards,
@@ -2446,6 +2446,7 @@ index 18a3e3212..6b89e801b 100644
 +                      describe_message, given_cast, reference_card_lines, scene_unit, usable_reading, validate_card_age)
  from .llm_backends import (IMAGE_MAX_EDGE, NUM_PREDICT, refresh_server_model_choices,
                             check_fits, context_for, server_context_error, sets_its_context)
+ from .helper_minimax_h3_prompt_builder import retention_contract, VISUAL_MARKERS, AUDIO_MARKERS
  
 @@ -481,9 +481,9 @@ def _generate(body, input_directory, release_memory, stop):
  # A box round each person in one picture, from the model picked in Forge. It
