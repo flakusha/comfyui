@@ -105,7 +105,7 @@ patches_base = "c01ba8fb8f41b4f2094dbd0b185cdc238fb6134c"
 url = "https://github.com/darksidewalker/ComfyUI-DaSiWa-Nodes.git"
 ref = "main"
 patches = ["0001-continuity-analyze-cancel-on-client-disconnect.patch", "0002-local-fork-changes.patch", "0003-bump-deps.patch"]
-patches_base = "4fb1575bf16da2c6e971d4da3a5d92c43c0c158c"
+patches_base = "12776d82c130903b6184b618d6eaa0d2b73c2cf6"
 
 [nodes.ComfyUI-DeGrid]
 url = "https://github.com/lunaaispace-eng/ComfyUI-DeGrid.git"
